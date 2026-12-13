@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Health OK Services — ड्युटी आणि बिल हिशोब</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Devanagari & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans Devanagari', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            background-color: #e2e8f0;
+        }
+        /* मोबाईल स्क्रीन फ्रेम (Mobile Portrait Frame) */
+        .mobile-shell {
+            max-width: 480px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            background-color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 35px rgba(15, 23, 42, 0.12);
+        }
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(3px);
+        }
+        /* स्क्रोलबार लपवणे पण स्क्रोलिंग सुरू ठेवणे */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- मुख्य मोबाईल अ‍ॅप कंटेनर (Max-width 480px) -->
+    <div class="mobile-shell">
+
+        <!-- १. वरचा कॉम्पॅक्ट हेडर (Top Compact Header) -->
+        <header class="bg-teal-700 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-white shrink-0">
+                    <i class="fa-solid fa-heart-pulse text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold leading-tight tracking-tight">Health OK Services</h1>
+                    <p id="headerSubTitle" class="text-[11px] text-teal-100 font-medium">सुरू ड्युटी यादी</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Excel / Backup मेनू बटण -->
+                <button onclick="openMenuModal()" class="w-9 h-9 rounded-xl bg-teal-800/80 hover:bg-teal-900 text-teal-100 flex items-center justify-center transition" title="बॅकअप आणि सेटिंग्ज">
+                    <i class="fa-solid fa-ellipsis-vertical text-sm"></i>
+                </button>
+                <!-- + नवीन ड्युटी बटण -->
+                <button onclick="openAddEditModal()" class="px-3.5 py-2 rounded-xl bg-white text-teal-800 hover:bg-teal-50 active:scale-95 text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>नवीन ड्युटी</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- २. सर्च बार (Search Box) -->
+        <div class="px-4 pt-3 pb-2 bg-slate-50 sticky top-[62px] z-20 border-b border-slate-200/70">
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="searchInput" oninput="renderMainList()" placeholder="क्लायंट, ठिकाण किंवा केअरटेकर शोधा..." class="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-sm">
+            </div>
+        </div>
+
+        <!-- ३. मुख्य यादी विभाग (1st Page: सुरू ड्युटी / 2nd Page: जुने क्लायंट) -->
+        <main class="flex-1 px-4 pt-3 pb-24 space-y-3 overflow-y-auto">
+            <!-- छोटा हिशोब सारांश बार -->
+            <div id="miniSummaryStrip" class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs shadow-sm">
+                <!-- डायनॅमिक माहिती -->
+            </div>
+
+            <!-- कार्ड्सची यादी -->
+            <div id="clientListContainer" class="space-y-3">
+                <!-- कार्ड्स येथे येतील -->
+            </div>
+
+            <!-- काहीही नसल्यास संदेश -->
+            <div id="emptyStateBox" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center mt-6">
+                <div class="w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                </div>
+                <h3 id="emptyTitle" class="text-base font-bold text-slate-900">सध्या कोणतीही ड्युटी सुरू नाही</h3>
+                <p id="emptyDesc" class="text-xs text-slate-500 mt-1 mb-4">वरच्या "+ नवीन ड्युटी" बटणावर दाबून नवीन क्लायंटची नोंद करा.</p>
+                <button onclick="openAddEditModal()" class="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shadow-sm">
+                    + नवीन ड्युटी टाका
+                </button>
+            </div>
+        </main>
+
+        <!-- ४. खालचा मोबाईल टॅब बार (Bottom Mobile Navigation Bar) -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-slate-200 px-3 py-2 z-30 flex items-center justify-around shadow-[0_-4px_15px_rgba(0,0,0,0.05)]">
+            <!-- टॅब १: सुरू ड्युटी -->
+            <button id="tabActiveBtn" onclick="switchTab('ACTIVE')" class="flex-1 py-2 px-3 rounded-xl flex flex-col items-center justify-center gap-0.5 bg-teal-50 text-teal-700 font-extrabold transition">
+                <div class="flex items-center gap-1.5 text-sm">
+                    <i class="fa-solid fa-user-nurse"></i>
+                    <span>सुरू ड्युटी</span>
+                    <span id="badgeActiveCount" class="px-1.5 py-0.2 text-[11px] rounded-full bg-teal-600 text-white">0</span>
+                </div>
+                <span class="text-[10px] font-medium opacity-80">चालू काम</span>
+            </button>
+
+            <div class="w-2"></div>
+
+            <!-- टॅब २: जुने क्लायंट -->
+            <button id="tabHistoryBtn" onclick="switchTab('COMPLETED')" class="flex-1 py-2 px-3 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:bg-slate-50 font-bold transition">
+                <div class="flex items-center gap-1.5 text-sm">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>जुने क्लायंट</span>
+                    <span id="badgeHistoryCount" class="px-1.5 py-0.2 text-[11px] rounded-full bg-slate-200 text-slate-700">0</span>
+                </div>
+                <span class="text-[10px] font-medium opacity-80">बंद झालेल्या ड्युटी</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- फुल-स्क्रीन मोबाईल डिटेल पेज (Client Detail, Bill Copy & Payout View)  -->
+    <!-- ===================================================================== -->
+    <div id="detailSheetModal" class="fixed inset-0 z-40 hidden modal-backdrop flex justify-center">
+        <div class="w-full max-w-[480px] bg-slate-50 h-full flex flex-col overflow-hidden shadow-2xl">
+            <!-- वरचा हेडर -->
+            <div class="bg-white px-4 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <button onclick="closeDetailSheet()" class="flex items-center gap-2 text-slate-700 hover:text-teal-700 font-bold text-sm py-1 pr-3">
+                    <i class="fa-solid fa-arrow-left text-base"></i>
+                    <span>मागे या</span>
+                </button>
+                <span class="text-xs font-extrabold text-slate-500 uppercase tracking-wide">संपूर्ण माहिती आणि बिल</span>
+                <div class="flex items-center gap-1">
+                    <button id="detailEditBtn" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 hover:bg-teal-50 hover:text-teal-700 flex items-center justify-center" title="माहिती बदला">
+                        <i class="fa-solid fa-pen text-xs"></i>
+                    </button>
+                    <button id="detailDeleteBtn" class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center" title="नोंद काढा">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- स्क्रोल होणारा तपशील (Scrollable Content) -->
+            <div id="detailSheetContent" class="flex-1 overflow-y-auto p-4 space-y-4 pb-10">
+                <!-- डायनॅमिक तपशील येथे भरेल -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- नवीन ड्युटी / एडिट फॉर्म मोडल (Add / Edit Duty Modal)                 -->
+    <!-- ===================================================================== -->
+    <div id="addEditModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center">
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
+            <div class="px-4 py-3.5 bg-teal-700 text-white flex items-center justify-between shrink-0">
+                <h2 id="formModalTitle" class="text-base font-extrabold">नवीन ड्युटी नोंद करा</h2>
+                <button onclick="closeAddEditModal()" class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="dutyForm" onsubmit="saveDutyEntry(event)" class="p-4 overflow-y-auto space-y-4 text-sm">
+                <input type="hidden" id="formEntryId">
+
+                <!-- १. क्लायंट माहिती -->
+                <div class="space-y-2.5">
+                    <p class="text-xs font-extrabold text-teal-700 border-b border-teal-100 pb-1">१. क्लायंट (ग्राहक) माहिती</p>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">क्लायंटचे नाव *</label>
+                        <input type="text" id="fClientName" required placeholder="उदा. राजेश पाटील" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">क्लायंट मोबाईल *</label>
+                            <input type="tel" id="fClientPhone" required value="+91 " class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ठिकाण / एरिया *</label>
+                            <input type="text" id="fLocation" required placeholder="उदा. अंबरनाथ पूर्व" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">पेशंटचे नाव / तपशील (ऐच्छिक)</label>
+                        <input type="text" id="fPatientNote" placeholder="उदा. आजी (७८ वर्षे) - २४ तास सेवा" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- २. केअरटेकर माहिती -->
+                <div class="space-y-2.5 pt-1">
+                    <p class="text-xs font-extrabold text-teal-700 border-b border-teal-100 pb-1">२. केअरटेकर / नर्स माहिती</p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">केअरटेकरचे नाव *</label>
+                            <input type="text" id="fCaretakerName" required placeholder="उदा. सुनीता जाधव" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">केअरटेकर मोबाईल *</label>
+                            <input type="tel" id="fCaretakerPhone" required value="+91 " class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">कामाची वेळ</label>
+                            <select id="fShiftType" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white outline-none">
+                                <option value="२४ तास राहून">२४ तास राहून</option>
+                                <option value="१२ तास दिवस">१२ तास दिवस</option>
+                                <option value="१२ तास रात्र">१२ तास रात्र</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ड्युटी सुरू तारीख *</label>
+                            <input type="date" id="fStartDate" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ३. रोजचा दर, दिवस आणि पगार हिशोब -->
+                <div class="space-y-2.5 pt-1">
+                    <p class="text-xs font-extrabold text-teal-700 border-b border-teal-100 pb-1">३. रोजचा दर (₹) आणि दिवस</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">ग्राहक रोजचा दर *</label>
+                            <input type="number" id="fClientRate" required placeholder="1200" oninput="updateFormCommissionPreview()" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">केअरटेकर रोजचा दर *</label>
+                            <input type="number" id="fCaretakerRate" required placeholder="950" oninput="updateFormCommissionPreview()" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">एकूण दिवस *</label>
+                            <input type="number" step="0.5" min="0" id="fDaysWorked" value="1" oninput="updateFormCommissionPreview()" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none">
+                        </div>
+                    </div>
+
+                    <div class="bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                        <span class="font-bold text-teal-900">आपले रोजचे कमिशन:</span>
+                        <span id="formCommissionPreview" class="font-extrabold text-teal-700">₹0 / दिवस</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ग्राहक ॲडव्हान्स जमा (₹)</label>
+                            <input type="number" min="0" id="fClientAdvance" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">केअरटेकर उचल / पगार दिला (₹)</label>
+                            <input type="number" min="0" id="fCaretakerPaid" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- शेवटचा पगार तारीख आणि ड्युटी स्थिती -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">शेवटचा पगार तारीख</label>
+                            <input type="date" id="fLastPayoutDate" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">शेवटची दिलेली पगार रक्कम (₹)</label>
+                            <input type="number" min="0" id="fLastPayoutAmount" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ड्युटी स्थिती</label>
+                            <select id="fStatus" onchange="toggleEndDateField()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold outline-none">
+                                <option value="ACTIVE">सुरू ड्युटी</option>
+                                <option value="COMPLETED">ड्युटी बंद झाली (जुने)</option>
+                            </select>
+                        </div>
+                        <div id="endDateWrapper" class="hidden">
+                            <label class="block text-xs font-bold text-rose-700 mb-1">ड्युटी बंद तारीख *</label>
+                            <input type="date" id="fEndDate" class="w-full px-3 py-2.5 rounded-xl border border-rose-300 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeAddEditModal()" class="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs">
+                        रद्द करा
+                    </button>
+                    <button type="submit" class="flex-[2] py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm shadow-md">
+                        माहिती सेव्ह करा
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- पगार नोंदवा मोडल (Record Caretaker Payout Modal)                      -->
+    <!-- ===================================================================== -->
+    <div id="payoutModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center">
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-900">केअरटेकर पगार नोंदवा</h3>
+                <button onclick="closePayoutModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="savePayoutRecord(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="payoutDutyId">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">पगार दिल्याची तारीख *</label>
+                    <input type="date" id="pDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">दिलेली पगार रक्कम (₹) *</label>
+                    <input type="number" id="pAmount" min="1" required placeholder="उदा. 5000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-extrabold text-base outline-none">
+                </div>
+                <div class="flex items-center gap-2 bg-amber-50 p-2.5 rounded-xl border border-amber-200 text-xs text-amber-900">
+                    <input type="checkbox" id="pAddToTotalPaid" checked class="w-4 h-4 accent-teal-600">
+                    <label for="pAddToTotalPaid">ही रक्कम एकूण दिलेल्या पगारात (उचल/जमा) जोडा</label>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 text-white font-extrabold text-sm shadow-sm">
+                    पगार नोंद सेव्ह करा
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ड्युटी बंद करा मोडल (End Duty Modal)                                  -->
+    <!-- ===================================================================== -->
+    <div id="endDutyModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center">
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-rose-700">ड्युटी बंद करा (जुने क्लायंट मध्ये टाका)</h3>
+                <button onclick="closeEndDutyModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="confirmEndDutySubmit(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="endDutyTargetId">
+                <p class="text-xs text-slate-600">ही ड्युटी पूर्ण झाल्यावर ती <strong>"जुने क्लायंट"</strong> यादीत दिसेल.</p>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ड्युटी बंद झाल्याची तारीख *</label>
+                    <input type="date" id="endDutyDateInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-sm">
+                    हो, ड्युटी बंद करा
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- बॅकअप आणि मेनू मोडल (Backup & Options Modal)                          -->
+    <!-- ===================================================================== -->
+    <div id="menuModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center">
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-900">Health OK Services — पर्याय</h3>
+                <button onclick="closeMenuModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <button onclick="exportCSVReport(); closeMenuModal();" class="w-full py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-sm flex items-center gap-3">
+                <i class="fa-solid fa-file-excel text-emerald-600 text-lg"></i>
+                <span>सर्व हिशोब Excel (CSV) डाउनलोड करा</span>
+            </button>
+            <button onclick="resetToSampleData(); closeMenuModal();" class="w-full py-3 px-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-sm flex items-center gap-3">
+                <i class="fa-solid fa-rotate text-slate-500 text-lg"></i>
+                <span>नमुना डेटा (Demo Data) पुन्हा लोड करा</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- कस्टम टोस्ट मेसेज (Toast Notification) -->
+    <div id="toastBanner" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-3 max-w-[90%]">
+        <span id="toastText">सेव्ह झाले</span>
+        <div id="toastBtns" class="flex items-center gap-1.5"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- जावास्क्रिप्ट लॉजिक (Application Logic)                                -->
+    <!-- ===================================================================== -->
+    <script>
+        const DB_KEY = 'health_ok_services_mobile_v2';
+        let duties = [];
+        let currentTab = 'ACTIVE'; // 'ACTIVE' (सुरू ड्युटी) किंवा 'COMPLETED' (जुने क्लायंट)
+        let openDetailId = null;
+
+        // तारीख हेल्पर्स
+        function getOffsetDate(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        function formatDateMarathi(dateStr) {
+            if (!dateStr) return '-';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const months = ['जाने', 'फेब्रु', 'मार्च', 'एप्रिल', 'मे', 'जून', 'जुलै', 'ऑगस्ट', 'सप्टें', 'ऑक्टो', 'नोव्हें', 'डिसें'];
+            return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+        }
+
+        function formatRupee(num) {
+            return '₹' + Number(num || 0).toLocaleString('en-IN');
+        }
+
+        // अ‍ॅप लोड झाल्यावर
+        window.onload = function () {
+            const stored = localStorage.getItem(DB_KEY);
+            if (stored) {
+                try {
+                    duties = JSON.parse(stored);
+                } catch (e) {
+                    duties = [];
+                }
+            }
+            if (stored === null) {
+                loadDefaultSampleData(false);
+            } else {
+                renderMainList();
+            }
+        };
+
+        // रोजच्या वापरातील मराठी नमुना डेटा (ठाणे, अंबरनाथ, कल्याण, डोंबिवली)
+        function loadDefaultSampleData(notify = true) {
+            duties = [
+                {
+                    id: 'd_101',
+                    clientName: 'विक्रम देशमुख',
+                    clientPhone: '+91 9820145678',
+                    location: 'अंबरनाथ पूर्व',
+                    patientNote: 'आजोबा (८२ वर्षे) - २४ तास राहून',
+                    caretakerName: 'सुनिता सावंत',
+                    caretakerPhone: '+91 9819234567',
+                    shiftType: '२४ तास राहून',
+                    startDate: getOffsetDate(-11),
+                    endDate: '',
+                    status: 'ACTIVE',
+                    daysWorked: 12,
+                    clientRate: 1100,
+                    caretakerRate: 850,
+                    clientAdvance: 5000,
+                    caretakerPaid: 4000,
+                    lastPayoutDate: getOffsetDate(-4),
+                    lastPayoutAmount: 4000,
+                    attendanceLog: {}
+                },
+                {
+                    id: 'd_102',
+                    clientName: 'नेहा जोशी',
+                    clientPhone: '+91 9821198765',
+                    location: 'घोडबंदर रोड, ठाणे',
+                    patientNote: 'आई (७६ वर्षे) - १२ तास दिवस',
+                    caretakerName: 'प्रशांत गायकवाड',
+                    caretakerPhone: '+91 9769112233',
+                    shiftType: '१२ तास दिवस',
+                    startDate: getOffsetDate(-7),
+                    endDate: '',
+                    status: 'ACTIVE',
+                    daysWorked: 8,
+                    clientRate: 1400,
+                    caretakerRate: 1100,
+                    clientAdvance: 4000,
+                    caretakerPaid: 3000,
+                    lastPayoutDate: getOffsetDate(-2),
+                    lastPayoutAmount: 3000,
+                    attendanceLog: {}
+                },
+                {
+                    id: 'd_103',
+                    clientName: 'संतोष कुलकर्णी',
+                    clientPhone: '+91 9833445566',
+                    location: 'कल्याण पश्चिम',
+                    patientNote: 'वडील (८५ वर्षे) - २४ तास सेवा',
+                    caretakerName: 'रेखा कांबळे',
+                    caretakerPhone: '+91 9920887766',
+                    shiftType: '२४ तास राहून',
+                    startDate: getOffsetDate(-35),
+                    endDate: getOffsetDate(-5),
+                    status: 'COMPLETED',
+                    daysWorked: 30,
+                    clientRate: 1000,
+                    caretakerRate: 800,
+                    clientAdvance: 30000,
+                    caretakerPaid: 24000,
+                    lastPayoutDate: getOffsetDate(-4),
+                    lastPayoutAmount: 12000,
+                    attendanceLog: {}
+                },
+                {
+                    id: 'd_104',
+                    clientName: 'अनिता म्हात्रे',
+                    clientPhone: '+91 9870112244',
+                    location: 'डोंबिवली पूर्व',
+                    patientNote: 'आजी (७९ वर्षे) - १२ तास रात्र',
+                    caretakerName: 'मंगल मोरे',
+                    caretakerPhone: '+91 9867554433',
+                    shiftType: '१२ तास रात्र',
+                    startDate: getOffsetDate(-22),
+                    endDate: getOffsetDate(-7),
+                    status: 'COMPLETED',
+                    daysWorked: 15,
+                    clientRate: 1100,
+                    caretakerRate: 850,
+                    clientAdvance: 16500,
+                    caretakerPaid: 12750,
+                    lastPayoutDate: getOffsetDate(-6),
+                    lastPayoutAmount: 6750,
+                    attendanceLog: {}
+                }
+            ];
+            saveDuties();
+            renderMainList();
+            if (notify) showToast('नमुना नोंदी लोड केल्या.');
+        }
+
+        function saveDuties() {
+            localStorage.setItem(DB_KEY, JSON.stringify(duties));
+        }
+
+        // टॅब बदलणे (सुरू ड्युटी <-> जुने क्लायंट)
+        function switchTab(tab) {
+            currentTab = tab;
+            const activeBtn = document.getElementById('tabActiveBtn');
+            const historyBtn = document.getElementById('tabHistoryBtn');
+            const subTitle = document.getElementById('headerSubTitle');
+
+            if (tab === 'ACTIVE') {
+                activeBtn.className = 'flex-1 py-2 px-3 rounded-xl flex flex-col items-center justify-center gap-0.5 bg-teal-50 text-teal-700 font-extrabold transition';
+                historyBtn.className = 'flex-1 py-2 px-3 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:bg-slate-50 font-bold transition';
+                subTitle.textContent = 'सुरू ड्युटी यादी';
+            } else {
+                historyBtn.className = 'flex-1 py-2 px-3 rounded-xl flex flex-col items-center justify-center gap-0.5 bg-teal-50 text-teal-700 font-extrabold transition';
+                activeBtn.className = 'flex-1 py-2 px-3 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:bg-slate-50 font-bold transition';
+                subTitle.textContent = 'जुने क्लायंट (बंद ड्युटी)';
+            }
+            renderMainList();
+        }
+
+        // आर्थिक हिशोब काढणे
+        function getFinances(item) {
+            const days = Number(item.daysWorked) || 0;
+            const cRate = Number(item.clientRate) || 0;
+            const kRate = Number(item.caretakerRate) || 0;
+            const cAdv = Number(item.clientAdvance) || 0;
+            const kPaid = Number(item.caretakerPaid) || 0;
+
+            const totalBill = days * cRate;
+            const balanceDue = totalBill - cAdv;
+            const totalCaretakerSalary = days * kRate;
+            const caretakerBalance = totalCaretakerSalary - kPaid;
+            const dailyCommission = cRate - kRate;
+            const totalCommission = totalBill - totalCaretakerSalary;
+
+            return {
+                totalBill,
+                balanceDue,
+                totalCaretakerSalary,
+                caretakerBalance,
+                dailyCommission,
+                totalCommission
+            };
+        }
+
+        // मुख्य यादी रेंडर करणे (1st Page & 2nd Page)
+        function renderMainList() {
+            const container = document.getElementById('clientListContainer');
+            const emptyBox = document.getElementById('emptyStateBox');
+            const summaryStrip = document.getElementById('miniSummaryStrip');
+            const query = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+
+            const activeItems = duties.filter(d => d.status === 'ACTIVE');
+            const completedItems = duties.filter(d => d.status === 'COMPLETED');
+
+            document.getElementById('badgeActiveCount').textContent = activeItems.length;
+            document.getElementById('badgeHistoryCount').textContent = completedItems.length;
+
+            // सारांश पट्टी
+            if (currentTab === 'ACTIVE') {
+                const totalComm = activeItems.reduce((sum, d) => sum + getFinances(d).totalCommission, 0);
+                summaryStrip.innerHTML = `
+                    <span class="text-slate-600 font-semibold">एकूण सुरू ड्युटी: <strong class="text-slate-900">${activeItems.length}</strong></span>
+                    <span class="text-teal-700 font-extrabold">चालू कमिशन: ${formatRupee(totalComm)}</span>
+                `;
+            } else {
+                const oldComm = completedItems.reduce((sum, d) => sum + getFinances(d).totalCommission, 0);
+                summaryStrip.innerHTML = `
+                    <span class="text-slate-600 font-semibold">जुने क्लायंट: <strong class="text-slate-900">${completedItems.length}</strong></span>
+                    <span class="text-slate-700 font-extrabold">एकूण कमिशन: ${formatRupee(oldComm)}</span>
+                `;
+            }
+
+            const listSource = currentTab === 'ACTIVE' ? activeItems : completedItems;
+            const filtered = listSource.filter(d =>
+                !query ||
+                d.clientName.toLowerCase().includes(query) ||
+                d.location.toLowerCase().includes(query) ||
+                d.caretakerName.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyBox.classList.remove('hidden');
+                if (currentTab === 'ACTIVE') {
+                    document.getElementById('emptyTitle').textContent = 'सध्या कोणतीही ड्युटी सुरू नाही';
+                    document.getElementById('emptyDesc').textContent = 'वरच्या "+ नवीन ड्युटी" बटणावर दाबून नवीन क्लायंटची नोंद करा.';
+                } else {
+                    document.getElementById('emptyTitle').textContent = 'जुने क्लायंट उपलब्ध नाहीत';
+                    document.getElementById('emptyDesc').textContent = 'जेव्हा एखादी ड्युटी बंद केली जाईल तेव्हा ती येथे दिसेल.';
+                }
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+
+            if (currentTab === 'ACTIVE') {
+                // 1st Page: फक्त ४ महत्त्वाच्या गोष्टी (क्लायंटचे नाव, ठिकाण, केअरटेकरचे नाव, ड्युटी सुरू तारीख)
+                container.innerHTML = filtered.map(d => `
+                    <div onclick="openDetailSheet('${d.id}')" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
+                        <div class="space-y-1.5 min-w-0 flex-1">
+                            <!-- १. क्लायंटचे नाव -->
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-base font-extrabold text-slate-900 truncate">${escapeHtml(d.clientName)}</h3>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200 shrink-0">
+                                    ${d.daysWorked} दिवस
+                                </span>
+                            </div>
+
+                            <!-- २. ठिकाण -->
+                            <p class="text-xs font-semibold text-slate-600 truncate">
+                                <i class="fa-solid fa-location-dot text-teal-600 w-4"></i> ${escapeHtml(d.location)}
+                            </p>
+
+                            <!-- ३. केअरटेकरचे नाव -->
+                            <p class="text-xs font-semibold text-slate-700 truncate">
+                                <i class="fa-solid fa-user-nurse text-indigo-600 w-4"></i> केअरटेकर: <strong>${escapeHtml(d.caretakerName)}</strong>
+                            </p>
+
+                            <!-- ४. ड्युटी सुरू तारीख -->
+                            <p class="text-xs text-slate-500">
+                                <i class="fa-regular fa-calendar text-slate-400 w-4"></i> ड्युटी सुरू: <strong class="text-slate-700">${formatDateMarathi(d.startDate)}</strong>
+                            </p>
+                        </div>
+
+                        <div class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                // 2nd Page: जुने क्लायंट (सुरू ते बंद तारीख, एकूण बिल, शेवटचा पगार तारीख आणि दिलेली पगार रक्कम)
+                container.innerHTML = filtered.map(d => {
+                    const fin = getFinances(d);
+                    return `
+                    <div onclick="openDetailSheet('${d.id}')" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm active:scale-[0.99] transition cursor-pointer space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(d.clientName)}</h3>
+                                <p class="text-xs text-slate-600 font-medium"><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${escapeHtml(d.location)} • केअरटेकर: <strong>${escapeHtml(d.caretakerName)}</strong></p>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold shrink-0">
+                                ${d.daysWorked} दिवस
+                            </span>
+                        </div>
+
+                        <!-- सुरू ते बंद तारीख -->
+                        <div class="text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 flex items-center justify-between text-slate-700">
+                            <span>सुरू: <strong>${formatDateMarathi(d.startDate)}</strong></span>
+                            <span>ते</span>
+                            <span class="text-rose-700">बंद: <strong>${formatDateMarathi(d.endDate)}</strong></span>
+                        </div>
+
+                        <!-- शेवटचा पगार तारीख आणि रक्कम -->
+                        <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                            <div>
+                                <span class="text-amber-900 font-semibold block">शेवटचा पगार तारीख: <strong>${d.lastPayoutDate ? formatDateMarathi(d.lastPayoutDate) : 'नोंद नाही'}</strong></span>
+                                <span class="text-amber-900 font-semibold block mt-0.5">दिलेली पगार रक्कम: <strong class="text-amber-950">${formatRupee(d.lastPayoutAmount || d.caretakerPaid)}</strong></span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] text-slate-500 block">एकूण बिल</span>
+                                <span class="text-sm font-extrabold text-slate-900">${formatRupee(fin.totalBill)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // =====================================================================
+        // क्लायंट डिटेल पेज (संपूर्ण माहिती, रोजचा दर, पगार नोंद आणि बिल पावती)
+        // =====================================================================
+        function openDetailSheet(id) {
+            const d = duties.find(item => item.id === id);
+            if (!d) return;
+            openDetailId = id;
+
+            document.getElementById('detailEditBtn').onclick = () => {
+                closeDetailSheet();
+                openAddEditModal(d.id);
+            };
+            document.getElementById('detailDeleteBtn').onclick = () => {
+                confirmDeleteDuty(d.id);
+            };
+
+            renderDetailSheetContent(d);
+            document.getElementById('detailSheetModal').classList.remove('hidden');
+        }
+
+        function closeDetailSheet() {
+            document.getElementById('detailSheetModal').classList.add('hidden');
+            openDetailId = null;
+        }
+
+        function renderDetailSheetContent(d) {
+            const fin = getFinances(d);
+            const isCompleted = d.status === 'COMPLETED';
+            const billText = generateBillCopyText(d, fin);
+            const caretakerSlipText = generateCaretakerSlipText(d, fin);
+
+            const cleanClientPhone = (d.clientPhone || '').replace(/\D/g, '');
+            const cleanCaretakerPhone = (d.caretakerPhone || '').replace(/\D/g, '');
+
+            const waClientUrl = `https://wa.me/${cleanClientPhone}?text=${encodeURIComponent(billText)}`;
+            const waCaretakerUrl = `https://wa.me/${cleanCaretakerPhone}?text=${encodeURIComponent(caretakerSlipText)}`;
+
+            document.getElementById('detailSheetContent').innerHTML = `
+                <!-- १. क्लायंट आणि केअरटेकर कार्ड -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isCompleted ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                                ${isCompleted ? 'ड्युटी बंद झाली आहे' : 'सध्या ड्युटी सुरू आहे'}
+                            </span>
+                            <h2 class="text-lg font-extrabold text-slate-900 mt-1.5">${escapeHtml(d.clientName)}</h2>
+                            <p class="text-xs text-slate-600 font-medium"><i class="fa-solid fa-location-dot text-teal-600 mr-1"></i> ${escapeHtml(d.location)}</p>
+                            ${d.patientNote ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(d.patientNote)}</p>` : ''}
+                        </div>
+                        <a href="tel:${escapeHtml(d.clientPhone)}" class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0" title="क्लायंटला कॉल करा">
+                            <i class="fa-solid fa-phone"></i>
+                        </a>
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] text-slate-500 block">केअरटेकर / नर्स (${escapeHtml(d.shiftType)})</span>
+                            <span class="text-sm font-extrabold text-slate-900">${escapeHtml(d.caretakerName)}</span>
+                            <span class="text-xs text-slate-500 block">${escapeHtml(d.caretakerPhone)}</span>
+                        </div>
+                        <a href="tel:${escapeHtml(d.caretakerPhone)}" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0" title="केअरटेकरला कॉल करा">
+                            <i class="fa-solid fa-phone"></i>
+                        </a>
+                    </div>
+
+                    <!-- तारखा -->
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <span class="text-slate-500 block">ड्युटी सुरू तारीख</span>
+                            <strong class="text-slate-900 text-sm">${formatDateMarathi(d.startDate)}</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block">ड्युटी बंद तारीख</span>
+                            <strong class="${isCompleted ? 'text-rose-700' : 'text-teal-700'} text-sm">${isCompleted ? formatDateMarathi(d.endDate) : 'अजून सुरू आहे'}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- २. हजेरी आणि दिवस नोंद (Attendance Steppers) -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-800">एकूण कामाचे दिवस</span>
+                        <span class="text-base font-extrabold text-teal-700">${d.daysWorked} दिवस</span>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="changeDutyDays('${d.id}', -1)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-800 font-extrabold text-xs active:scale-95 transition">-१ दिवस</button>
+                        <button onclick="changeDutyDays('${d.id}', -0.5)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-800 font-extrabold text-xs active:scale-95 transition">-अर्धा</button>
+                        <button onclick="changeDutyDays('${d.id}', 0.5)" class="py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-xs active:scale-95 transition">+अर्धा</button>
+                        <button onclick="changeDutyDays('${d.id}', 1)" class="py-2.5 rounded-xl bg-teal-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">+१ दिवस</button>
+                    </div>
+                </div>
+
+                <!-- ३. रोजचा दर आणि कमिशन हिशोब -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                    <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">रोजचा दर आणि बिल हिशोब</h3>
+
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100">
+                            <span class="text-[10px] font-bold text-indigo-800 block">ग्राहक रोजचा दर</span>
+                            <strong class="text-sm font-extrabold text-indigo-950">${formatRupee(d.clientRate)}</strong>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-100">
+                            <span class="text-[10px] font-bold text-amber-800 block">केअरटेकर रोजचा दर</span>
+                            <strong class="text-sm font-extrabold text-amber-950">${formatRupee(d.caretakerRate)}</strong>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200">
+                            <span class="text-[10px] font-bold text-teal-800 block">आपले रोजचे कमिशन</span>
+                            <strong class="text-sm font-extrabold text-teal-700">${formatRupee(fin.dailyCommission)}</strong>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs pt-1 border-t border-slate-100">
+                        <div class="flex justify-between py-1">
+                            <span class="text-slate-600">एकूण बिल (${d.daysWorked} दिवस × ${formatRupee(d.clientRate)})</span>
+                            <strong class="text-slate-900 font-extrabold">${formatRupee(fin.totalBill)}</strong>
+                        </div>
+                        <div class="flex justify-between py-1">
+                            <span class="text-slate-600">ग्राहक ॲडव्हान्स जमा</span>
+                            <strong class="text-emerald-700">- ${formatRupee(d.clientAdvance)}</strong>
+                        </div>
+                        <div class="flex justify-between py-1.5 px-2.5 rounded-lg bg-indigo-50 text-indigo-950 font-extrabold">
+                            <span>ग्राहकाकडून येणे बाकी बिल</span>
+                            <span>${formatRupee(fin.balanceDue)}</span>
+                        </div>
+
+                        <div class="flex justify-between py-1 pt-2 border-t border-slate-100">
+                            <span class="text-slate-600">केअरटेकर एकूण पगार (${d.daysWorked} दिवस × ${formatRupee(d.caretakerRate)})</span>
+                            <strong class="text-slate-900">${formatRupee(fin.totalCaretakerSalary)}</strong>
+                        </div>
+                        <div class="flex justify-between py-1">
+                            <span class="text-slate-600">केअरटेकरला दिलेला पगार / उचल</span>
+                            <strong class="text-slate-700">- ${formatRupee(d.caretakerPaid)}</strong>
+                        </div>
+                        <div class="flex justify-between py-1.5 px-2.5 rounded-lg bg-amber-50 text-amber-950 font-extrabold">
+                            <span>केअरटेकरला द्यायचा बाकी पगार</span>
+                            <span>${formatRupee(fin.caretakerBalance)}</span>
+                        </div>
+
+                        <div class="flex justify-between py-2 px-3 rounded-xl bg-teal-700 text-white font-extrabold mt-2">
+                            <span>तुमचे एकूण निव्वळ कमिशन</span>
+                            <span>${formatRupee(fin.totalCommission)}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ४. शेवटचा पगार तपशील (Last Payout Info & Record Button) -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-500 block">शेवटचा पगार तपशील</span>
+                        <p class="text-xs font-bold text-slate-800 mt-0.5">तारीख: <span class="text-teal-700">${d.lastPayoutDate ? formatDateMarathi(d.lastPayoutDate) : 'अजून नोंद नाही'}</span></p>
+                        <p class="text-xs font-bold text-slate-800">रक्कम: <span class="text-slate-900">${formatRupee(d.lastPayoutAmount || 0)}</span></p>
+                    </div>
+                    <button onclick="openPayoutModal('${d.id}')" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm shrink-0">
+                        + पगार नोंदवा
+                    </button>
+                </div>
+
+                <!-- ५. बिल पावती (Bill Copy Preview & WhatsApp Share) -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide"><i class="fa-solid fa-receipt text-teal-600 mr-1"></i> बिल पावती (Bill Copy)</h3>
+                        <button onclick="copyBillToClipboard()" class="text-xs font-bold text-teal-700 hover:underline flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i> कॉपी करा
+                        </button>
+                    </div>
+
+                    <textarea id="billCopyTextarea" readonly rows="9" class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 font-medium leading-relaxed focus:outline-none">${billText}</textarea>
+
+                    <div class="space-y-2">
+                        <a href="${waClientUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm">
+                            <i class="fa-brands fa-whatsapp text-lg"></i>
+                            <span>ग्राहकाला WhatsApp वर बिल पाठवा</span>
+                        </a>
+                        <a href="${waCaretakerUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-2">
+                            <i class="fa-brands fa-whatsapp text-emerald-600 text-base"></i>
+                            <span>केअरटेकरला पगार हिशोब पाठवा</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ६. ड्युटी बंद करा / पुन्हा सुरू करा बटण -->
+                <div class="pt-1">
+                    ${!isCompleted ? `
+                        <button onclick="openEndDutyModal('${d.id}')" class="w-full py-3 rounded-xl border-2 border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold text-xs sm:text-sm">
+                            <i class="fa-solid fa-circle-stop mr-1"></i> ड्युटी बंद करा (जुने क्लायंट मध्ये टाका)
+                        </button>
+                    ` : `
+                        <button onclick="reopenDuty('${d.id}')" class="w-full py-3 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 font-extrabold text-xs sm:text-sm">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> ही ड्युटी पुन्हा सुरू करा
+                        </button>
+                    `}
+                </div>
+            `;
+        }
+
+        // रोजच्या मराठीत बिल पावती मजकूर
+        function generateBillCopyText(d, fin) {
+            const endLine = d.status === 'COMPLETED' && d.endDate
+                ? `\n• ड्युटी बंद तारीख: ${formatDateMarathi(d.endDate)}`
+                : '';
+
+            return `नमस्कार *${d.clientName}*,
+*Health OK Services* तर्फे बिल पावती:
+
+• ठिकाण: ${d.location}
+• केअरटेकर: *${d.caretakerName}* (${d.shiftType})
+• ड्युटी सुरू तारीख: ${formatDateMarathi(d.startDate)}${endLine}
+• एकूण कामाचे दिवस: *${d.daysWorked} दिवस*
+• रोजचा दर: ₹${d.clientRate}
+• एकूण बिल रक्कम: *₹${fin.totalBill.toLocaleString('en-IN')}*
+• जमा ॲडव्हान्स: ₹${Number(d.clientAdvance || 0).toLocaleString('en-IN')}
+• *येणे बाकी रक्कम: ₹${fin.balanceDue.toLocaleString('en-IN')}*
+
+धन्यवाद! - *Health OK Services*`;
+        }
+
+        // केअरटेकर पगार पावती मजकूर
+        function generateCaretakerSlipText(d, fin) {
+            return `नमस्कार *${d.caretakerName}*,
+*Health OK Services* तर्फे पगार हिशोब:
+
+• क्लायंट: ${d.clientName} (${d.location})
+• ड्युटी सुरू तारीख: ${formatDateMarathi(d.startDate)}
+• एकूण कामाचे दिवस: *${d.daysWorked} दिवस*
+• रोजचा पगार दर: ₹${d.caretakerRate}
+• एकूण पगार: ₹${fin.totalCaretakerSalary.toLocaleString('en-IN')}
+• दिलेला पगार / उचल: ₹${Number(d.caretakerPaid || 0).toLocaleString('en-IN')}
+• *द्यायचा बाकी पगार: ₹${fin.caretakerBalance.toLocaleString('en-IN')}*
+
+धन्यवाद! - *Health OK Services*`;
+        }
+
+        function copyBillToClipboard() {
+            const ta = document.getElementById('billCopyTextarea');
+            if (!ta) return;
+            ta.select();
+            document.execCommand('copy');
+            showToast('बिल पावती कॉपी झाली!');
+        }
+
+        function changeDutyDays(id, delta) {
+            const idx = duties.findIndex(d => d.id === id);
+            if (idx === -1) return;
+            duties[idx].daysWorked = Math.max(0, (Number(duties[idx].daysWorked) || 0) + delta);
+            saveDuties();
+            renderMainList();
+            if (openDetailId === id) {
+                renderDetailSheetContent(duties[idx]);
+            }
+        }
+
+        // =====================================================================
+        // नवीन ड्युटी / संपादन फॉर्म लॉजिक
+        // =====================================================================
+        function openAddEditModal(editId = null) {
+            const form = document.getElementById('dutyForm');
+            form.reset();
+
+            if (editId) {
+                const d = duties.find(item => item.id === editId);
+                if (!d) return;
+                document.getElementById('formModalTitle').textContent = 'माहिती आणि दर बदला';
+                document.getElementById('formEntryId').value = d.id;
+                document.getElementById('fClientName').value = d.clientName;
+                document.getElementById('fClientPhone').value = d.clientPhone;
+                document.getElementById('fLocation').value = d.location;
+                document.getElementById('fPatientNote').value = d.patientNote || '';
+                document.getElementById('fCaretakerName').value = d.caretakerName;
+                document.getElementById('fCaretakerPhone').value = d.caretakerPhone;
+                document.getElementById('fShiftType').value = d.shiftType;
+                document.getElementById('fStartDate').value = d.startDate;
+                document.getElementById('fClientRate').value = d.clientRate;
+                document.getElementById('fCaretakerRate').value = d.caretakerRate;
+                document.getElementById('fDaysWorked').value = d.daysWorked;
+                document.getElementById('fClientAdvance').value = d.clientAdvance || 0;
+                document.getElementById('fCaretakerPaid').value = d.caretakerPaid || 0;
+                document.getElementById('fLastPayoutDate').value = d.lastPayoutDate || '';
+                document.getElementById('fLastPayoutAmount').value = d.lastPayoutAmount || 0;
+                document.getElementById('fStatus').value = d.status || 'ACTIVE';
+                document.getElementById('fEndDate').value = d.endDate || '';
+            } else {
+                document.getElementById('formModalTitle').textContent = 'नवीन ड्युटी नोंद करा';
+                document.getElementById('formEntryId').value = '';
+                document.getElementById('fClientPhone').value = '+91 ';
+                document.getElementById('fCaretakerPhone').value = '+91 ';
+                document.getElementById('fStartDate').value = getOffsetDate(0);
+                document.getElementById('fDaysWorked').value = 1;
+                document.getElementById('fStatus').value = 'ACTIVE';
+            }
+
+            toggleEndDateField();
+            updateFormCommissionPreview();
+            document.getElementById('addEditModal').classList.remove('hidden');
+        }
+
+        function closeAddEditModal() {
+            document.getElementById('addEditModal').classList.add('hidden');
+        }
+
+        function toggleEndDateField() {
+            const status = document.getElementById('fStatus').value;
+            const wrapper = document.getElementById('endDateWrapper');
+            const endInput = document.getElementById('fEndDate');
+            if (status === 'COMPLETED') {
+                wrapper.classList.remove('hidden');
+                if (!endInput.value) endInput.value = getOffsetDate(0);
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        function updateFormCommissionPreview() {
+            const c = Number(document.getElementById('fClientRate').value) || 0;
+            const k = Number(document.getElementById('fCaretakerRate').value) || 0;
+            const diff = c - k;
+            const el = document.getElementById('formCommissionPreview');
+            el.textContent = `${formatRupee(diff)} / दिवस`;
+            el.className = diff >= 0 ? 'font-extrabold text-teal-700' : 'font-extrabold text-rose-600';
+        }
+
+        function saveDutyEntry(e) {
+            e.preventDefault();
+            const editId = document.getElementById('formEntryId').value;
+            const statusVal = document.getElementById('fStatus').value;
+
+            const record = {
+                id: editId || 'd_' + Date.now(),
+                clientName: document.getElementById('fClientName').value.trim(),
+                clientPhone: document.getElementById('fClientPhone').value.trim(),
+                location: document.getElementById('fLocation').value.trim(),
+                patientNote: document.getElementById('fPatientNote').value.trim(),
+                caretakerName: document.getElementById('fCaretakerName').value.trim(),
+                caretakerPhone: document.getElementById('fCaretakerPhone').value.trim(),
+                shiftType: document.getElementById('fShiftType').value,
+                startDate: document.getElementById('fStartDate').value,
+                endDate: statusVal === 'COMPLETED' ? (document.getElementById('fEndDate').value || getOffsetDate(0)) : '',
+                status: statusVal,
+                daysWorked: Number(document.getElementById('fDaysWorked').value) || 0,
+                clientRate: Number(document.getElementById('fClientRate').value) || 0,
+                caretakerRate: Number(document.getElementById('fCaretakerRate').value) || 0,
+                clientAdvance: Number(document.getElementById('fClientAdvance').value) || 0,
+                caretakerPaid: Number(document.getElementById('fCaretakerPaid').value) || 0,
+                lastPayoutDate: document.getElementById('fLastPayoutDate').value || '',
+                lastPayoutAmount: Number(document.getElementById('fLastPayoutAmount').value) || 0
+            };
+
+            if (editId) {
+                const idx = duties.findIndex(item => item.id === editId);
+                if (idx !== -1) duties[idx] = record;
+                showToast('माहिती अपडेट झाली.');
+            } else {
+                duties.unshift(record);
+                showToast('नवीन ड्युटी सेव्ह झाली.');
+            }
+
+            saveDuties();
+            renderMainList();
+            closeAddEditModal();
+        }
+
+        // =====================================================================
+        // पगार नोंदवा मोडल (Record Payout)
+        // =====================================================================
+        function openPayoutModal(id) {
+            document.getElementById('payoutDutyId').value = id;
+            document.getElementById('pDate').value = getOffsetDate(0);
+            document.getElementById('pAmount').value = '';
+            document.getElementById('pAddToTotalPaid').checked = true;
+            document.getElementById('payoutModal').classList.remove('hidden');
+        }
+
+        function closePayoutModal() {
+            document.getElementById('payoutModal').classList.add('hidden');
+        }
+
+        function savePayoutRecord(e) {
+            e.preventDefault();
+            const id = document.getElementById('payoutDutyId').value;
+            const pDate = document.getElementById('pDate').value;
+            const pAmount = Number(document.getElementById('pAmount').value) || 0;
+            const addToTotal = document.getElementById('pAddToTotalPaid').checked;
+
+            const idx = duties.findIndex(d => d.id === id);
+            if (idx === -1) return;
+
+            duties[idx].lastPayoutDate = pDate;
+            duties[idx].lastPayoutAmount = pAmount;
+            if (addToTotal) {
+                duties[idx].caretakerPaid = (Number(duties[idx].caretakerPaid) || 0) + pAmount;
+            }
+
+            saveDuties();
+            renderMainList();
+            if (openDetailId === id) {
+                renderDetailSheetContent(duties[idx]);
+            }
+            closePayoutModal();
+            showToast('पगार नोंद सेव्ह झाली!');
+        }
+
+        // =====================================================================
+        // ड्युटी बंद करा / पुन्हा सुरू करा
+        // =====================================================================
+        function openEndDutyModal(id) {
+            document.getElementById('endDutyTargetId').value = id;
+            document.getElementById('endDutyDateInput').value = getOffsetDate(0);
+            document.getElementById('endDutyModal').classList.remove('hidden');
+        }
+
+        function closeEndDutyModal() {
+            document.getElementById('endDutyModal').classList.add('hidden');
+        }
+
+        function confirmEndDutySubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('endDutyTargetId').value;
+            const endDate = document.getElementById('endDutyDateInput').value;
+            const idx = duties.findIndex(d => d.id === id);
+            if (idx === -1) return;
+
+            duties[idx].status = 'COMPLETED';
+            duties[idx].endDate = endDate;
+            saveDuties();
+            renderMainList();
+            closeEndDutyModal();
+            closeDetailSheet();
+            showToast('ड्युटी बंद झाली. "जुने क्लायंट" मध्ये सेव्ह केले.');
+        }
+
+        function reopenDuty(id) {
+            const idx = duties.findIndex(d => d.id === id);
+            if (idx === -1) return;
+            duties[idx].status = 'ACTIVE';
+            duties[idx].endDate = '';
+            saveDuties();
+            renderMainList();
+            renderDetailSheetContent(duties[idx]);
+            showToast('ड्युटी पुन्हा सुरू केली.');
+        }
+
+        function confirmDeleteDuty(id) {
+            showToast('ही नोंद कायमची काढून टाकायची का?', [
+                {
+                    label: 'हो, काढा',
+                    cls: 'bg-rose-600 text-white px-2.5 py-1 rounded-lg font-bold',
+                    fn: () => {
+                        duties = duties.filter(d => d.id !== id);
+                        saveDuties();
+                        renderMainList();
+                        closeDetailSheet();
+                        showToast('नोंद काढून टाकली.');
+                    }
+                },
+                {
+                    label: 'नाही',
+                    cls: 'bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg',
+                    fn: () => hideToast()
+                }
+            ]);
+        }
+
+        // मेनू आणि Excel एक्सपोर्ट
+        function openMenuModal() {
+            document.getElementById('menuModal').classList.remove('hidden');
+        }
+        function closeMenuModal() {
+            document.getElementById('menuModal').classList.add('hidden');
+        }
+
+        function resetToSampleData() {
+            loadDefaultSampleData(true);
+        }
+
+        function exportCSVReport() {
+            if (duties.length === 0) {
+                showToast('डाउनलोड करण्यासाठी माहिती नाही.');
+                return;
+            }
+            const headers = [
+                'स्थिती', 'क्लायंटचे नाव', 'क्लायंट मोबाईल', 'ठिकाण', 'केअरटेकरचे नाव', 'केअरटेकर मोबाईल',
+                'ड्युटी सुरू तारीख', 'ड्युटी बंद तारीख', 'एकूण दिवस',
+                'ग्राहक रोजचा दर', 'एकूण बिल', 'ग्राहक ॲडव्हान्स', 'येणे बाकी बिल',
+                'केअरटेकर रोजचा दर', 'एकूण पगार', 'दिलेला पगार', 'द्यायचा बाकी पगार',
+                'शेवटचा पगार तारीख', 'शेवटची पगार रक्कम', 'आपले निव्वळ कमिशन'
+            ];
+
+            const rows = duties.map(d => {
+                const fin = getFinances(d);
+                return [
+                    d.status === 'COMPLETED' ? 'जुने क्लायंट' : 'सुरू ड्युटी',
+                    d.clientName, d.clientPhone, d.location, d.caretakerName, d.caretakerPhone,
+                    d.startDate, d.endDate || '-', d.daysWorked,
+                    d.clientRate, fin.totalBill, d.clientAdvance, fin.balanceDue,
+                    d.caretakerRate, fin.totalCaretakerSalary, d.caretakerPaid, fin.caretakerBalance,
+                    d.lastPayoutDate || '-', d.lastPayoutAmount || 0, fin.totalCommission
+                ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Health_OK_Services_${getOffsetDate(0)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Excel (CSV) फाईल डाउनलोड झाली!');
+        }
+
+        let toastTimer = null;
+        function showToast(msg, actions = []) {
+            const banner = document.getElementById('toastBanner');
+            const textEl = document.getElementById('toastText');
+            const btnsEl = document.getElementById('toastBtns');
+
+            textEl.textContent = msg;
+            btnsEl.innerHTML = '';
+            actions.forEach(a => {
+                const b = document.createElement('button');
+                b.textContent = a.label;
+                b.className = a.cls;
+                b.onclick = a.fn;
+                btnsEl.appendChild(b);
+            });
+
+            banner.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            if (actions.length === 0) {
+                toastTimer = setTimeout(hideToast, 3000);
+            }
+        }
+
+        function hideToast() {
+            document.getElementById('toastBanner').classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
